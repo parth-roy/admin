@@ -21,7 +21,7 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { toast } from "sonner";
-import { useDrivers, useUpdateDocStatus, useSetDocVerified, useConvertLead, useRejectLead } from "@/hooks/useDrivers";
+import { useDrivers, usePendingDriverVerificationCount, useUpdateDocStatus, useSetDocVerified, useConvertLead, useRejectLead } from "@/hooks/useDrivers";
 import type { DriverListItem, DriverDocument } from "@/lib/api/types";
 import { useDebounce } from "@/hooks/useDebounce";
 
@@ -170,20 +170,24 @@ function VerificationPage() {
   } | null>(null);
   const [rejectReason, setRejectReason] = useState("");
 
-  // Strictly query pending/unverified items. Already created and verified drivers are excluded from this page.
+  const sourceParam =
+    activeTab === "website" ? "WEBSITE" : activeTab === "app" ? "APP" : "ALL";
+
+  // Strictly query pending/unverified items (App signups + Website leads with documents).
   const { data, isLoading, isFetching } = useDrivers({
     page,
     limit: 10,
     search: debouncedSearch || undefined,
     isDocVerified: false,
+    includeLeads: true,
+    source: sourceParam,
   });
 
-  // Auxiliary query for tab counter breakdown of pending items
-  const { data: pendingStats } = useDrivers({ page: 1, limit: 100, isDocVerified: false });
-  const pendingItems = (pendingStats?.data ?? []).filter((d) => !d.isDocVerified);
-  const websiteCount = pendingItems.filter((d) => d.source === "WEBSITE").length;
-  const appCount = pendingItems.filter((d) => d.source !== "WEBSITE").length;
-  const totalPending = pendingStats?.total ?? 0;
+  // Share the exact same pending-count query as the sidebar alert badge
+  const { data: pendingCounts } = usePendingDriverVerificationCount();
+  const websiteCount = pendingCounts?.leadCount ?? 0;
+  const appCount = pendingCounts?.driverCount ?? 0;
+  const totalPending = pendingCounts?.count ?? 0;
 
   const docStatusMut = useUpdateDocStatus();
   const docVerifiedMut = useSetDocVerified();
@@ -193,12 +197,7 @@ function VerificationPage() {
   // Strictly exclude already created / verified drivers and leads without documents
   const displayedDrivers = (data?.data ?? [])
     .filter((d) => !d.isDocVerified)
-    .filter((d) => d.source !== "WEBSITE" || (Array.isArray(d.documents) && d.documents.length > 0))
-    .filter((d) => {
-      if (activeTab === "website") return d.source === "WEBSITE";
-      if (activeTab === "app") return d.source !== "WEBSITE";
-      return true;
-    });
+    .filter((d) => d.source !== "WEBSITE" || (Array.isArray(d.documents) && d.documents.length > 0));
 
   const total = data?.total ?? 0;
   const totalPages = Math.ceil(total / 10);
@@ -694,41 +693,43 @@ function VerificationPage() {
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="text-destructive border-destructive/30 hover:bg-destructive/10"
-                    disabled={docStatusMut.isPending}
-                    onClick={() => {
-                      setRejectDialog({
-                        driverId: lightbox.driver.id,
-                        docId: lightbox.doc.id,
-                        docLabel: lightbox.docLabel,
-                        driverName: lightbox.driver.user?.name ?? "Driver",
-                      });
-                    }}
-                  >
-                    <XCircle className="h-4 w-4 mr-1.5" />
-                    Reject Document…
-                  </Button>
+                {lightbox.driver.source !== "WEBSITE" && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="text-destructive border-destructive/30 hover:bg-destructive/10"
+                      disabled={docStatusMut.isPending}
+                      onClick={() => {
+                        setRejectDialog({
+                          driverId: lightbox.driver.id,
+                          docId: lightbox.doc.id,
+                          docLabel: lightbox.docLabel,
+                          driverName: lightbox.driver.user?.name ?? "Driver",
+                        });
+                      }}
+                    >
+                      <XCircle className="h-4 w-4 mr-1.5" />
+                      Reject Document…
+                    </Button>
 
-                  <Button
-                    size="sm"
-                    className="bg-emerald-600 hover:bg-emerald-700 text-white"
-                    disabled={docStatusMut.isPending || lightbox.doc.status === "VERIFIED"}
-                    onClick={() =>
-                      handleApproveDoc(lightbox.driver.id, lightbox.doc.id, lightbox.docLabel)
-                    }
-                  >
-                    {docStatusMut.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
-                    ) : (
-                      <CheckCircle2 className="h-4 w-4 mr-1.5" />
-                    )}
-                    {lightbox.doc.status === "VERIFIED" ? "Approved" : "Approve Document"}
-                  </Button>
-                </div>
+                    <Button
+                      size="sm"
+                      className="bg-emerald-600 hover:bg-emerald-700 text-white"
+                      disabled={docStatusMut.isPending || lightbox.doc.status === "VERIFIED"}
+                      onClick={() =>
+                        handleApproveDoc(lightbox.driver.id, lightbox.doc.id, lightbox.docLabel)
+                      }
+                    >
+                      {docStatusMut.isPending ? (
+                        <Loader2 className="h-4 w-4 animate-spin mr-1.5" />
+                      ) : (
+                        <CheckCircle2 className="h-4 w-4 mr-1.5" />
+                      )}
+                      {lightbox.doc.status === "VERIFIED" ? "Approved" : "Approve Document"}
+                    </Button>
+                  </div>
+                )}
               </div>
             </>
           )}
@@ -1163,6 +1164,7 @@ function DriverVerificationCard({
               key={config.key}
               config={config}
               doc={doc}
+              isWebsiteLead={driver.source === "WEBSITE"}
               onApproveDoc={() => doc && onApproveDoc(doc.id, config.label)}
               onRejectDoc={() => doc && onRejectDoc(doc.id, config.label)}
               onInspectDoc={() => doc && onInspectDoc(doc, config.label)}
@@ -1183,6 +1185,7 @@ function DriverVerificationCard({
                 key={doc.id}
                 config={customConfig}
                 doc={doc}
+                isWebsiteLead={driver.source === "WEBSITE"}
                 onApproveDoc={() => onApproveDoc(doc.id, customConfig.label)}
                 onRejectDoc={() => onRejectDoc(doc.id, customConfig.label)}
                 onInspectDoc={() => onInspectDoc(doc, customConfig.label)}
@@ -1203,6 +1206,7 @@ function DriverVerificationCard({
 interface DocumentCardProps {
   config: DocTypeConfig;
   doc?: DriverDocument;
+  isWebsiteLead?: boolean;
   onApproveDoc: () => void;
   onRejectDoc: () => void;
   onInspectDoc: () => void;
@@ -1212,6 +1216,7 @@ interface DocumentCardProps {
 function DocumentCard({
   config,
   doc,
+  isWebsiteLead,
   onApproveDoc,
   onRejectDoc,
   onInspectDoc,
@@ -1324,36 +1329,40 @@ function DocumentCard({
             Inspect
           </Button>
 
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className={`h-7 px-2 text-[11px] text-destructive hover:bg-destructive/10 ${
-              status === "REJECTED" ? "bg-destructive/10 font-semibold" : ""
-            }`}
-            disabled={isDocMutating}
-            onClick={onRejectDoc}
-            title="Reject this document"
-          >
-            <XCircle className="h-3 w-3 mr-1" />
-            Reject
-          </Button>
+          {!isWebsiteLead && (
+            <>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className={`h-7 px-2 text-[11px] text-destructive hover:bg-destructive/10 ${
+                  status === "REJECTED" ? "bg-destructive/10 font-semibold" : ""
+                }`}
+                disabled={isDocMutating}
+                onClick={onRejectDoc}
+                title="Reject this document"
+              >
+                <XCircle className="h-3 w-3 mr-1" />
+                Reject
+              </Button>
 
-          <Button
-            type="button"
-            size="sm"
-            className={`h-7 px-2.5 text-[11px] font-semibold text-white ${
-              status === "VERIFIED"
-                ? "bg-emerald-700 hover:bg-emerald-800"
-                : "bg-emerald-600 hover:bg-emerald-700"
-            }`}
-            disabled={isDocMutating || status === "VERIFIED"}
-            onClick={onApproveDoc}
-            title="Approve this document"
-          >
-            <CheckCircle2 className="h-3 w-3 mr-1" />
-            {status === "VERIFIED" ? "Approved" : "Approve"}
-          </Button>
+              <Button
+                type="button"
+                size="sm"
+                className={`h-7 px-2.5 text-[11px] font-semibold text-white ${
+                  status === "VERIFIED"
+                    ? "bg-emerald-700 hover:bg-emerald-800"
+                    : "bg-emerald-600 hover:bg-emerald-700"
+                }`}
+                disabled={isDocMutating || status === "VERIFIED"}
+                onClick={onApproveDoc}
+                title="Approve this document"
+              >
+                <CheckCircle2 className="h-3 w-3 mr-1" />
+                {status === "VERIFIED" ? "Approved" : "Approve"}
+              </Button>
+            </>
+          )}
         </div>
       ) : (
         <div className="pt-1 border-t text-center">

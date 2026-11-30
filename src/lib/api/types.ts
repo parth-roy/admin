@@ -587,7 +587,8 @@ export interface DriversParams extends PaginationParams {
   plan?: SubscriptionPlan;
   search?: string;
   vehicleType?: string;
-  source?: 'ALL' | 'ONBOARDED' | 'LEADS';
+  source?: 'ALL' | 'ONBOARDED' | 'LEADS' | 'APP' | 'WEBSITE';
+  includeLeads?: boolean;
   accountStatus?: 'ALL' | 'ACTIVE' | 'BLOCKED';
   state?: string;
   tripsFilter?: 'ALL' | 'HAS_TRIPS' | 'ZERO_TRIPS';
