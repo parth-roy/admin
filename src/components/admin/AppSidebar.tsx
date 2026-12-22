@@ -34,6 +34,7 @@ import {
   Layers,
   CreditCard,
   Gavel,
+  UserX,
 } from "lucide-react";
 import {
   Sidebar,
@@ -161,6 +162,7 @@ const sections: MenuSection[] = [
       { title: "Form Gig Onboard Leads", url: "/platform/form-gig-onboard-leads", icon: ClipboardList, domain: "metromitra" },
       { title: "Direct Contact Approvals", url: "/platform/direct-contact-approvals", icon: CheckCircle2, domain: "metromitra" },
       { title: "Form Driver Leads", url: "/platform/form-driver-leads", icon: ClipboardList, domain: "gomytruck" },
+      { title: "Deletion Requests", url: "/platform/deletion-requests", icon: UserX, domain: "all" },
     ],
   },
   /* {

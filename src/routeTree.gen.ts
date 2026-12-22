@@ -39,6 +39,7 @@ import { Route as PlatformGamificationRouteImport } from './routes/platform.gami
 import { Route as PlatformFormGigOnboardLeadsRouteImport } from './routes/platform.form-gig-onboard-leads'
 import { Route as PlatformFormDriverLeadsRouteImport } from './routes/platform.form-driver-leads'
 import { Route as PlatformDirectContactApprovalsRouteImport } from './routes/platform.direct-contact-approvals'
+import { Route as PlatformDeletionRequestsRouteImport } from './routes/platform.deletion-requests'
 import { Route as PlatformAnnouncementsRouteImport } from './routes/platform.announcements'
 import { Route as FleetTrucksRouteImport } from './routes/fleet.trucks'
 import { Route as FleetOwnersRouteImport } from './routes/fleet.owners'
@@ -211,6 +212,12 @@ const PlatformDirectContactApprovalsRoute =
     path: '/platform/direct-contact-approvals',
     getParentRoute: () => rootRouteImport,
   } as any)
+const PlatformDeletionRequestsRoute =
+  PlatformDeletionRequestsRouteImport.update({
+    id: '/platform/deletion-requests',
+    path: '/platform/deletion-requests',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const PlatformAnnouncementsRoute = PlatformAnnouncementsRouteImport.update({
   id: '/platform/announcements',
   path: '/platform/announcements',
@@ -336,6 +343,7 @@ export interface FileRoutesByFullPath {
   '/fleet/owners': typeof FleetOwnersRoute
   '/fleet/trucks': typeof FleetTrucksRoute
   '/platform/announcements': typeof PlatformAnnouncementsRoute
+  '/platform/deletion-requests': typeof PlatformDeletionRequestsRoute
   '/platform/direct-contact-approvals': typeof PlatformDirectContactApprovalsRoute
   '/platform/form-driver-leads': typeof PlatformFormDriverLeadsRoute
   '/platform/form-gig-onboard-leads': typeof PlatformFormGigOnboardLeadsRoute
@@ -386,6 +394,7 @@ export interface FileRoutesByTo {
   '/fleet/owners': typeof FleetOwnersRoute
   '/fleet/trucks': typeof FleetTrucksRoute
   '/platform/announcements': typeof PlatformAnnouncementsRoute
+  '/platform/deletion-requests': typeof PlatformDeletionRequestsRoute
   '/platform/direct-contact-approvals': typeof PlatformDirectContactApprovalsRoute
   '/platform/form-driver-leads': typeof PlatformFormDriverLeadsRoute
   '/platform/form-gig-onboard-leads': typeof PlatformFormGigOnboardLeadsRoute
@@ -437,6 +446,7 @@ export interface FileRoutesById {
   '/fleet/owners': typeof FleetOwnersRoute
   '/fleet/trucks': typeof FleetTrucksRoute
   '/platform/announcements': typeof PlatformAnnouncementsRoute
+  '/platform/deletion-requests': typeof PlatformDeletionRequestsRoute
   '/platform/direct-contact-approvals': typeof PlatformDirectContactApprovalsRoute
   '/platform/form-driver-leads': typeof PlatformFormDriverLeadsRoute
   '/platform/form-gig-onboard-leads': typeof PlatformFormGigOnboardLeadsRoute
@@ -489,6 +499,7 @@ export interface FileRouteTypes {
     | '/fleet/owners'
     | '/fleet/trucks'
     | '/platform/announcements'
+    | '/platform/deletion-requests'
     | '/platform/direct-contact-approvals'
     | '/platform/form-driver-leads'
     | '/platform/form-gig-onboard-leads'
@@ -539,6 +550,7 @@ export interface FileRouteTypes {
     | '/fleet/owners'
     | '/fleet/trucks'
     | '/platform/announcements'
+    | '/platform/deletion-requests'
     | '/platform/direct-contact-approvals'
     | '/platform/form-driver-leads'
     | '/platform/form-gig-onboard-leads'
@@ -589,6 +601,7 @@ export interface FileRouteTypes {
     | '/fleet/owners'
     | '/fleet/trucks'
     | '/platform/announcements'
+    | '/platform/deletion-requests'
     | '/platform/direct-contact-approvals'
     | '/platform/form-driver-leads'
     | '/platform/form-gig-onboard-leads'
@@ -638,6 +651,7 @@ export interface RootRouteChildren {
   FleetOwnersRoute: typeof FleetOwnersRoute
   FleetTrucksRoute: typeof FleetTrucksRoute
   PlatformAnnouncementsRoute: typeof PlatformAnnouncementsRoute
+  PlatformDeletionRequestsRoute: typeof PlatformDeletionRequestsRoute
   PlatformDirectContactApprovalsRoute: typeof PlatformDirectContactApprovalsRoute
   PlatformFormDriverLeadsRoute: typeof PlatformFormDriverLeadsRoute
   PlatformFormGigOnboardLeadsRoute: typeof PlatformFormGigOnboardLeadsRoute
@@ -869,6 +883,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PlatformDirectContactApprovalsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/platform/deletion-requests': {
+      id: '/platform/deletion-requests'
+      path: '/platform/deletion-requests'
+      fullPath: '/platform/deletion-requests'
+      preLoaderRoute: typeof PlatformDeletionRequestsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/platform/announcements': {
       id: '/platform/announcements'
       path: '/platform/announcements'
@@ -1042,6 +1063,7 @@ const rootRouteChildren: RootRouteChildren = {
   FleetOwnersRoute: FleetOwnersRoute,
   FleetTrucksRoute: FleetTrucksRoute,
   PlatformAnnouncementsRoute: PlatformAnnouncementsRoute,
+  PlatformDeletionRequestsRoute: PlatformDeletionRequestsRoute,
   PlatformDirectContactApprovalsRoute: PlatformDirectContactApprovalsRoute,
   PlatformFormDriverLeadsRoute: PlatformFormDriverLeadsRoute,
   PlatformFormGigOnboardLeadsRoute: PlatformFormGigOnboardLeadsRoute,
